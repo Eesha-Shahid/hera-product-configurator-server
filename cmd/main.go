@@ -31,6 +31,7 @@ func main() {
 			middleware.Recoverer,
 			render.SetContentType(render.ContentTypeJSON),
 			httputil.ContextLogger(logger),
+			httputil.SetHeaderRequestID,
 		)...,
 	)
 

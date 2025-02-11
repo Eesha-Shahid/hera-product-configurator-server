@@ -37,3 +37,11 @@ func LoggerFromContext(ctx context.Context) *slog.Logger {
 
 	return logger
 }
+
+func SetHeaderRequestID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqID := middleware.GetReqID(r.Context())
+		w.Header().Set(middleware.RequestIDHeader, reqID)
+		next.ServeHTTP(w, r)
+	})
+}

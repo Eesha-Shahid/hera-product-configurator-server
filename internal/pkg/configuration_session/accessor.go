@@ -8,7 +8,7 @@ import (
 )
 
 type Accessor interface {
-	GetConfigurationSession(ctx context.Context, key string, productID int) (*ConfigurationSession, error)
+	GetConfigurationSession(ctx context.Context, key string, productSetID int) (*ConfigurationSession, error)
 }
 
 type accessor struct {
@@ -18,10 +18,13 @@ type accessor struct {
 func (a *accessor) GetConfigurationSession(
 	ctx context.Context,
 	key string,
-	productID int,
+	productSetID int,
 ) (*ConfigurationSession, error) {
 	configSession := &ConfigurationSession{}
-	err := a.db.WithContext(ctx).Where("session_key = ? AND product_set_id = ?", key, productID).First(configSession).Error
+	err := a.db.WithContext(ctx).Where(&ConfigurationSession{
+		SessionKey:   key,
+		ProductSetID: productSetID,
+	}).First(configSession).Error
 	if err != nil {
 		return nil, fault.Wrap(err)
 	}

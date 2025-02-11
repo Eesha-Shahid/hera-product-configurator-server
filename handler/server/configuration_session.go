@@ -33,8 +33,9 @@ func (h *ConfigurationSessionHandler) Get(w http.ResponseWriter, r *http.Request
 	}
 
 	render.Render(w, r, &api.GetConfigurationSessionResponse{
-		Id:     cs.Id,
-		Config: cs.Config,
+		Id:      cs.Id,
+		Version: cs.Version,
+		Config:  cs.Config,
 	})
 }
 

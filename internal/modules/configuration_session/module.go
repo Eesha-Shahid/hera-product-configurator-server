@@ -8,15 +8,15 @@ import (
 )
 
 type Module interface {
-	GetConfigurationSession(ctx context.Context, sessionKey string, productID int) (*ConfigurationSession, error)
+	GetConfigurationSession(ctx context.Context, sessionKey string, productSetID int) (*ConfigurationSession, error)
 }
 
 type module struct {
 	accessor configuration_session.Accessor
 }
 
-func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string, productID int) (*ConfigurationSession, error) {
-	cs, err := m.accessor.GetConfigurationSession(ctx, sessionKey, productID)
+func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string, productSetID int) (*ConfigurationSession, error) {
+	cs, err := m.accessor.GetConfigurationSession(ctx, sessionKey, productSetID)
 	if err != nil {
 		return nil, fault.Wrap(err)
 	}

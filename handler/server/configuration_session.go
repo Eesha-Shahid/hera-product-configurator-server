@@ -1,0 +1,45 @@
+package server
+
+import (
+	"fmt"
+	"net/http"
+
+	"github.com/Southclaws/fault/fctx"
+	"github.com/go-chi/render"
+	"github.com/shopxr-lib/hera-product-configurator-server/api"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/modules/configuration_session"
+	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
+)
+
+type ConfigurationSessionHandler struct {
+	module configuration_session.Module
+}
+
+func (h *ConfigurationSessionHandler) Get(w http.ResponseWriter, r *http.Request) {
+	req := &api.GetConfigurationSessionRequest{}
+
+	if err := render.Bind(r, req); err != nil {
+		ec := fctx.Unwrap(err)
+		render.Render(w, r, api.ErrInvalidRequest(err, api.WithMeta(ec)))
+		return
+	}
+
+	cs, err := h.module.GetConfigurationSession(r.Context(), req.SessionKey, req.ProductSetID)
+	if err != nil {
+		ec := fctx.Unwrap(err)
+		httputil.LoggerFromContext(r.Context()).Error(fmt.Sprintf("%+v: %+v", err, ec))
+		render.Render(w, r, api.ErrServerError(err, api.WithErrMsg("Failed to get configuration session")))
+		return
+	}
+
+	render.Render(w, r, &api.GetConfigurationSessionResponse{
+		Id:     cs.Id,
+		Config: cs.Config,
+	})
+}
+
+func NewConfigurationSessionHandler(module configuration_session.Module) ConfigurationSessionHandler {
+	return ConfigurationSessionHandler{
+		module: module,
+	}
+}

@@ -68,6 +68,30 @@ func (rd *UpdateConfigurationSessionResponse) Render(w http.ResponseWriter, r *h
 	return nil
 }
 
+type CreateConfigurationSessionRequest struct {
+	ProductSetID int     `json:"product_set_id" validate:"required"`
+	Config       string  `json:"config" validate:"required"`
+	Contact      Contact `json:"contact" validate:"required"`
+}
+
+type Contact struct {
+	Name  string `json:"name" validate:"required"`
+	Email string `json:"email" validate:"required,email"`
+	Phone string `json:"phone" validate:"required,e164"`
+}
+
+func (req *CreateConfigurationSessionRequest) Bind(r *http.Request) error {
+	return validator.HandleError(r.Context(), validator.Validate.Struct(req))
+}
+
+type CreateConfigurationSessionResponse struct {
+	Response
+}
+
+func (rd *CreateConfigurationSessionResponse) Render(w http.ResponseWriter, r *http.Request) error {
+	return nil
+}
+
 func ErrInvalidRequest(err error, opts ...ResOpt) render.Renderer {
 	ret := &Response{
 		Err:            err,

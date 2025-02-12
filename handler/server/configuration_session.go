@@ -63,6 +63,41 @@ func (h *ConfigurationSessionHandler) Update(w http.ResponseWriter, r *http.Requ
 	})
 }
 
+func (h *ConfigurationSessionHandler) Create(w http.ResponseWriter, r *http.Request) {
+	req := &api.CreateConfigurationSessionRequest{}
+
+	if err := render.Bind(r, req); err != nil {
+		ec := fctx.Unwrap(err)
+		render.Render(w, r, api.ErrInvalidRequest(err, api.WithMeta(ec)))
+		return
+	}
+
+	err := h.module.CreateConfigurationSession(
+		r.Context(),
+		configuration_session.CreateConfigurationSession{
+			ProductSetID: req.ProductSetID,
+			Config:       req.Config,
+		},
+		configuration_session.Contact{
+			Name:  req.Contact.Name,
+			Email: req.Contact.Email,
+			Phone: req.Contact.Phone,
+		},
+	)
+	if err != nil {
+		ec := fctx.Unwrap(err)
+		httputil.LoggerFromContext(r.Context()).Error(fmt.Sprintf("%+v: %+v", err, ec))
+		render.Render(w, r, api.ErrServerError(err, api.WithErrMsg("Failed to create configuration session")))
+		return
+	}
+
+	render.Render(w, r, &api.CreateConfigurationSessionResponse{
+		Response: api.Response{
+			Message: "Configuration session created",
+		},
+	})
+}
+
 func NewConfigurationSessionHandler(module configuration_session.Module) *ConfigurationSessionHandler {
 	return &ConfigurationSessionHandler{
 		module: module,

@@ -45,3 +45,28 @@ func SetHeaderRequestID(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+type versionCtxKey struct{}
+
+func SetVersion(version int) func(next http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := context.WithValue(r.Context(), versionCtxKey{}, version)
+			r = r.WithContext(ctx)
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func VersionFromContext(ctx context.Context) int {
+	if ctx == nil {
+		return 0
+	}
+
+	version, ok := ctx.Value(versionCtxKey{}).(int)
+	if !ok {
+		return 0
+	}
+
+	return version
+}

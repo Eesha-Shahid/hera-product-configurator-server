@@ -44,9 +44,13 @@ func main() {
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello, world!"))
 	})
-	r.Post("/product-set/get", registry.ProductSetHandler.Get)
-	r.Post("/configuration-session/get", registry.ConfigurationSessionHandler.Get)
-	r.Post("/configuration-session/update", registry.ConfigurationSessionHandler.Update)
+	r.Route("/v1", func(r chi.Router) {
+		r.Use(httputil.SetVersion(1))
+		r.Post("/product-set/get", registry.ProductSetHandler.Get)
+		r.Post("/configuration-session/get", registry.ConfigurationSessionHandler.Get)
+		r.Post("/configuration-session/update", registry.ConfigurationSessionHandler.Update)
+		r.Post("/configuration-session/create", registry.ConfigurationSessionHandler.Create)
+	})
 
 	srv := &http.Server{
 		Addr:    ":8080",

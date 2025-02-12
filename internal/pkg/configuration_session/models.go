@@ -8,6 +8,7 @@ type ConfigurationSession struct {
 	SessionKey   string
 	Version      int
 	Config       string
+	ContactID    int
 	UpdatedAt    int `gorm:"autoUpdateTime"`
 	CreatedAt    int `gorm:"autoCreateTime"`
 }

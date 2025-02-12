@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
 	"github.com/go-chi/render"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/registry"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
@@ -30,6 +31,11 @@ func main() {
 			middleware.Logger,
 			middleware.Recoverer,
 			render.SetContentType(render.ContentTypeJSON),
+			cors.Handler(cors.Options{
+				AllowedOrigins: []string{"http://localhost:5173"},
+				AllowedMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+				AllowedHeaders: []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+			}),
 			httputil.ContextLogger(logger),
 			httputil.SetHeaderRequestID,
 		)...,
@@ -39,6 +45,7 @@ func main() {
 		w.Write([]byte("Hello, world!"))
 	})
 	r.Post("/configuration-session/get", registry.ConfigurationSessionHandler.Get)
+	r.Post("/configuration-session/update", registry.ConfigurationSessionHandler.Update)
 
 	srv := &http.Server{
 		Addr:    ":8080",

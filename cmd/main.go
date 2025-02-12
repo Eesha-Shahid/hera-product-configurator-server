@@ -44,6 +44,7 @@ func main() {
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello, world!"))
 	})
+	r.Post("/product-set/get", registry.ProductSetHandler.Get)
 	r.Post("/configuration-session/get", registry.ConfigurationSessionHandler.Get)
 	r.Post("/configuration-session/update", registry.ConfigurationSessionHandler.Update)
 

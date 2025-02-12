@@ -7,6 +7,30 @@ import (
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/validator"
 )
 
+type GetProductSetRequest struct {
+	ClientID int `json:"client_id" validate:"required"`
+}
+
+func (req *GetProductSetRequest) Bind(r *http.Request) error {
+	return validator.HandleError(r.Context(), validator.Validate.Struct(req))
+}
+
+type GetProductSetResponse struct {
+	Response
+	ProductSets []*ProductSet `json:"product_sets"`
+}
+
+func (rd *GetProductSetResponse) Render(w http.ResponseWriter, r *http.Request) error {
+	return nil
+}
+
+type ProductSet struct {
+	ID            int    `json:"id"`
+	ProductSetKey string `json:"product_set_key"`
+	Name          string `json:"name"`
+	Logo          string `json:"logo"`
+}
+
 type GetConfigurationSessionRequest struct {
 	ProductSetID int    `json:"product_set_id" validate:"required"`
 	SessionKey   string `json:"session_key" validate:"required"`

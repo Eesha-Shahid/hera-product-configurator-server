@@ -63,8 +63,8 @@ func (h *ConfigurationSessionHandler) Update(w http.ResponseWriter, r *http.Requ
 	})
 }
 
-func NewConfigurationSessionHandler(module configuration_session.Module) ConfigurationSessionHandler {
-	return ConfigurationSessionHandler{
+func NewConfigurationSessionHandler(module configuration_session.Module) *ConfigurationSessionHandler {
+	return &ConfigurationSessionHandler{
 		module: module,
 	}
 }

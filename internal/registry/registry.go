@@ -7,13 +7,16 @@ import (
 
 	"github.com/shopxr-lib/hera-product-configurator-server/handler/server"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/modules/configuration_session"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/modules/product_set"
 	configuration_sessionPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/configuration_session"
+	product_setPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/product_set"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
 type Registry struct {
-	ConfigurationSessionHandler server.ConfigurationSessionHandler
+	ConfigurationSessionHandler *server.ConfigurationSessionHandler
+	ProductSetHandler           *server.ProductSetHandler
 }
 
 func NewRegistry(logger *slog.Logger) *Registry {
@@ -37,9 +40,13 @@ func NewRegistry(logger *slog.Logger) *Registry {
 	}
 
 	configurationSessionAccessor := configuration_sessionPkg.NewAccessor(db)
+	productSetAccessor := product_setPkg.NewAccessor(db)
+
 	configurationSessionModule := configuration_session.NewModule(configurationSessionAccessor)
+	productSetModule := product_set.NewModule(productSetAccessor)
 
 	reg.ConfigurationSessionHandler = server.NewConfigurationSessionHandler(configurationSessionModule)
+	reg.ProductSetHandler = server.NewProductSetHandler(productSetModule)
 
 	return reg
 }

@@ -39,6 +39,30 @@ func (h *ConfigurationSessionHandler) Get(w http.ResponseWriter, r *http.Request
 	})
 }
 
+func (h *ConfigurationSessionHandler) Update(w http.ResponseWriter, r *http.Request) {
+	req := &api.UpdateConfigurationSessionRequest{}
+
+	if err := render.Bind(r, req); err != nil {
+		ec := fctx.Unwrap(err)
+		render.Render(w, r, api.ErrInvalidRequest(err, api.WithMeta(ec)))
+		return
+	}
+
+	err := h.module.UpdateConfigurationSession(r.Context(), req.SessionKey, req.ProductSetID, req.Config)
+	if err != nil {
+		ec := fctx.Unwrap(err)
+		httputil.LoggerFromContext(r.Context()).Error(fmt.Sprintf("%+v: %+v", err, ec))
+		render.Render(w, r, api.ErrServerError(err, api.WithErrMsg("Failed to update configuration session")))
+		return
+	}
+
+	render.Render(w, r, &api.UpdateConfigurationSessionResponse{
+		Response: api.Response{
+			Message: "Configuration session updated",
+		},
+	})
+}
+
 func NewConfigurationSessionHandler(module configuration_session.Module) ConfigurationSessionHandler {
 	return ConfigurationSessionHandler{
 		module: module,

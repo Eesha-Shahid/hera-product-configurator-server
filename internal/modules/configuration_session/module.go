@@ -9,6 +9,7 @@ import (
 
 type Module interface {
 	GetConfigurationSession(ctx context.Context, sessionKey string, productSetID int) (*ConfigurationSession, error)
+	UpdateConfigurationSession(ctx context.Context, sessionKey string, productSetID int, config string) error
 }
 
 type module struct {
@@ -26,6 +27,10 @@ func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string,
 		Version: cs.Version,
 		Config:  cs.Config,
 	}, nil
+}
+
+func (m *module) UpdateConfigurationSession(ctx context.Context, sessionKey string, productSetID int, config string) error {
+	return m.accessor.UpdateConfigurationSession(ctx, sessionKey, productSetID, config)
 }
 
 func NewModule(accessor configuration_session.Accessor) Module {

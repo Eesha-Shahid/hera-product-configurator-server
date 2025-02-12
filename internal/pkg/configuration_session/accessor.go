@@ -9,6 +9,7 @@ import (
 
 type Accessor interface {
 	GetConfigurationSession(ctx context.Context, key string, productSetID int) (*ConfigurationSession, error)
+	UpdateConfigurationSession(ctx context.Context, key string, productSetID int, config string) error
 }
 
 type accessor struct {
@@ -29,6 +30,18 @@ func (a *accessor) GetConfigurationSession(
 		return nil, fault.Wrap(err)
 	}
 	return configSession, nil
+}
+
+func (a *accessor) UpdateConfigurationSession(
+	ctx context.Context,
+	key string,
+	productSetID int,
+	config string,
+) error {
+	return a.db.WithContext(ctx).Model(&ConfigurationSession{}).Where(&ConfigurationSession{
+		SessionKey:   key,
+		ProductSetID: productSetID,
+	}).Update("config", config).Error
 }
 
 func NewAccessor(db *gorm.DB) Accessor {

@@ -68,6 +68,7 @@ func (h *ConfigurationSessionHandler) Create(w http.ResponseWriter, r *http.Requ
 
 	if err := render.Bind(r, req); err != nil {
 		ec := fctx.Unwrap(err)
+		httputil.LoggerFromContext(r.Context()).Error(fmt.Sprintf("%+v: %+v", err, ec))
 		render.Render(w, r, api.ErrInvalidRequest(err, api.WithMeta(ec)))
 		return
 	}
@@ -82,6 +83,7 @@ func (h *ConfigurationSessionHandler) Create(w http.ResponseWriter, r *http.Requ
 			Email: req.Contact.Email,
 			Phone: req.Contact.Phone,
 		},
+		req.ClientID,
 	)
 	if err != nil {
 		ec := fctx.Unwrap(err)

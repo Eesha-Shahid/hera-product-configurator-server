@@ -68,8 +68,9 @@ func (rd *UpdateConfigurationSessionResponse) Render(w http.ResponseWriter, r *h
 }
 
 type CreateConfigurationSessionRequest struct {
-	Config  string  `json:"config" validate:"required"`
-	Contact Contact `json:"contact" validate:"required"`
+	Config   string  `json:"config" validate:"required"`
+	Contact  Contact `json:"contact" validate:"required"`
+	ClientID int     `json:"client_id" validate:"required"`
 }
 
 type Contact struct {

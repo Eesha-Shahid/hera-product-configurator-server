@@ -1,0 +1,13 @@
+<p>A new potential client has saved a design configuration</p>
+<p>Here are the details</p>
+<ul>
+  <li><strong>Name</strong>: {{ .ContactName }}</li>
+  <li><strong>Email</strong>: {{ .ContactEmail }}</li>
+  <li><strong>Phone</strong>: {{ .ContactPhone }}</li>
+  <li>
+    <strong>Design Link</strong>:
+    <a href="{{ .SessionLink }}" target="_blank" rel="noopener noreferrer"
+      >{{ .SessionLink }}</a
+    >
+  </li>
+</ul>

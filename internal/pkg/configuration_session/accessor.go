@@ -12,7 +12,7 @@ import (
 type Accessor interface {
 	GetConfigurationSession(ctx context.Context, key string) (*ConfigurationSession, error)
 	UpdateConfigurationSession(ctx context.Context, key string, config string) error
-	CreateConfigurationSession(ctx context.Context, version int, config string, contactID int) error
+	CreateConfigurationSession(ctx context.Context, version int, config string, contactID int) (string, error)
 }
 
 type accessor struct {
@@ -48,13 +48,18 @@ func (a *accessor) CreateConfigurationSession(
 	version int,
 	config string,
 	contactID int,
-) error {
-	return a.db.WithContext(ctx).Create(&ConfigurationSession{
+) (string, error) {
+	sessionKey := generateKey(16)
+	if err := a.db.WithContext(ctx).Create(&ConfigurationSession{
 		SessionKey: generateKey(16),
 		Version:    version,
 		Config:     config,
 		ContactID:  contactID,
-	}).Error
+	}).Error; err != nil {
+		return "", fault.Wrap(err)
+	}
+
+	return sessionKey, nil
 }
 
 // generateKey generates a random 16-byte key and returns it as a hexadecimal string.

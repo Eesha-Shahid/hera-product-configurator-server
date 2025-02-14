@@ -14,6 +14,7 @@ import (
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/errors"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
+	"golang.org/x/sync/errgroup"
 )
 
 type Module interface {
@@ -76,43 +77,56 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	}
 	sessionLink := buildSessionLink(sessionKey)
 
-	if err := m.sendgridManager.SendSavedConfiguration(ctx, &sendgrid.SendParam{
-		From: sendgrid.DefaultSender,
-		To: sendgrid.Address{
-			Name:  contactData.Name,
-			Email: contactData.Email,
-		},
-		Subject: fmt.Sprintf("Your design has been been successfully saved [%s]", sessionKey),
-		Data: map[string]string{
-			"SessionLink": sessionLink,
-			"ContactName": contactData.Name,
-		},
-	}); err != nil {
-		ec := fctx.Unwrap(err)
-		httputil.LoggerFromContext(ctx).Warn(fmt.Sprintf("failed to send email user: %v, %v", err, ec))
-	}
+	g, groupCtx := errgroup.WithContext(ctx)
 
-	client, err := m.clientAccessor.GetClient(ctx, clientID)
-	if err != nil {
+	g.Go(func() error {
+		if err := m.sendgridManager.SendSavedConfiguration(groupCtx, &sendgrid.SendParam{
+			From: sendgrid.DefaultSender,
+			To: sendgrid.Address{
+				Name:  contactData.Name,
+				Email: contactData.Email,
+			},
+			Subject: fmt.Sprintf("Your design has been been successfully saved [%s]", sessionKey),
+			Data: map[string]string{
+				"SessionLink": sessionLink,
+				"ContactName": contactData.Name,
+			},
+		}); err != nil {
+			ec := fctx.Unwrap(err)
+			httputil.LoggerFromContext(groupCtx).Warn(fmt.Sprintf("failed to send email user: %v, %v", err, ec))
+		}
+
+		return nil
+	})
+
+	g.Go(func() error {
+		client, err := m.clientAccessor.GetClient(ctx, clientID)
+		if err != nil {
+			return fault.Wrap(err)
+		}
+
+		if err := m.sendgridManager.SendContactDetails(ctx, &sendgrid.SendParam{
+			From: sendgrid.DefaultSender,
+			To: sendgrid.Address{
+				Name:  client.Name,
+				Email: client.ContactEmail,
+			},
+			Subject: "Potential Client Saved a Design - Contact Details & Design Link",
+			Data: map[string]string{
+				"SessionLink":  sessionLink,
+				"ContactName":  contactData.Name,
+				"ContactEmail": contactData.Email,
+				"ContactPhone": contactData.Phone,
+			},
+		}); err != nil {
+			ec := fctx.Unwrap(err)
+			httputil.LoggerFromContext(ctx).Warn(fmt.Sprintf("failed to send email to client: %v, %v", err, ec))
+		}
+		return nil
+	})
+
+	if err := g.Wait(); err != nil {
 		return fault.Wrap(err)
-	}
-
-	if err := m.sendgridManager.SendContactDetails(ctx, &sendgrid.SendParam{
-		From: sendgrid.DefaultSender,
-		To: sendgrid.Address{
-			Name:  client.Name,
-			Email: client.ContactEmail,
-		},
-		Subject: "Potential Client Saved a Design - Contact Details & Design Link",
-		Data: map[string]string{
-			"SessionLink":  sessionLink,
-			"ContactName":  contactData.Name,
-			"ContactEmail": contactData.Email,
-			"ContactPhone": contactData.Phone,
-		},
-	}); err != nil {
-		ec := fctx.Unwrap(err)
-		httputil.LoggerFromContext(ctx).Warn(fmt.Sprintf("failed to send email to client: %v, %v", err, ec))
 	}
 
 	return nil

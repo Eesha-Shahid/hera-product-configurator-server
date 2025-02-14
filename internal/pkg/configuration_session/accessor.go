@@ -51,7 +51,7 @@ func (a *accessor) CreateConfigurationSession(
 ) (string, error) {
 	sessionKey := generateKey(16)
 	if err := a.db.WithContext(ctx).Create(&ConfigurationSession{
-		SessionKey: generateKey(16),
+		SessionKey: sessionKey,
 		Version:    version,
 		Config:     config,
 		ContactID:  contactID,

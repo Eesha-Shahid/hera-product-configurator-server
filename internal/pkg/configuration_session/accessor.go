@@ -10,9 +10,9 @@ import (
 )
 
 type Accessor interface {
-	GetConfigurationSession(ctx context.Context, key string, productSetID int) (*ConfigurationSession, error)
-	UpdateConfigurationSession(ctx context.Context, key string, productSetID int, config string) error
-	CreateConfigurationSession(ctx context.Context, version int, productSetID int, config string, contactID int) error
+	GetConfigurationSession(ctx context.Context, key string) (*ConfigurationSession, error)
+	UpdateConfigurationSession(ctx context.Context, key string, config string) error
+	CreateConfigurationSession(ctx context.Context, version int, config string, contactID int) error
 }
 
 type accessor struct {
@@ -22,12 +22,10 @@ type accessor struct {
 func (a *accessor) GetConfigurationSession(
 	ctx context.Context,
 	key string,
-	productSetID int,
 ) (*ConfigurationSession, error) {
 	configSession := &ConfigurationSession{}
 	err := a.db.WithContext(ctx).Where(&ConfigurationSession{
-		SessionKey:   key,
-		ProductSetID: productSetID,
+		SessionKey: key,
 	}).First(configSession).Error
 	if err != nil {
 		return nil, fault.Wrap(err)
@@ -38,28 +36,24 @@ func (a *accessor) GetConfigurationSession(
 func (a *accessor) UpdateConfigurationSession(
 	ctx context.Context,
 	key string,
-	productSetID int,
 	config string,
 ) error {
 	return a.db.WithContext(ctx).Model(&ConfigurationSession{}).Where(&ConfigurationSession{
-		SessionKey:   key,
-		ProductSetID: productSetID,
+		SessionKey: key,
 	}).Update("config", config).Error
 }
 
 func (a *accessor) CreateConfigurationSession(
 	ctx context.Context,
 	version int,
-	productSetID int,
 	config string,
 	contactID int,
 ) error {
 	return a.db.WithContext(ctx).Create(&ConfigurationSession{
-		SessionKey:   generateKey(16),
-		Version:      version,
-		ProductSetID: productSetID,
-		Config:       config,
-		ContactID:    contactID,
+		SessionKey: generateKey(16),
+		Version:    version,
+		Config:     config,
+		ContactID:  contactID,
 	}).Error
 }
 

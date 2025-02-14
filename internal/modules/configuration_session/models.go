@@ -7,8 +7,7 @@ type ConfigurationSession struct {
 }
 
 type CreateConfigurationSession struct {
-	ProductSetID int
-	Config       string
+	Config string
 }
 
 type Contact struct {

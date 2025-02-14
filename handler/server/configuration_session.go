@@ -24,7 +24,7 @@ func (h *ConfigurationSessionHandler) Get(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	cs, err := h.module.GetConfigurationSession(r.Context(), req.SessionKey, req.ProductSetID)
+	cs, err := h.module.GetConfigurationSession(r.Context(), req.SessionKey)
 	if err != nil {
 		ec := fctx.Unwrap(err)
 		httputil.LoggerFromContext(r.Context()).Error(fmt.Sprintf("%+v: %+v", err, ec))
@@ -48,7 +48,7 @@ func (h *ConfigurationSessionHandler) Update(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	err := h.module.UpdateConfigurationSession(r.Context(), req.SessionKey, req.ProductSetID, req.Config)
+	err := h.module.UpdateConfigurationSession(r.Context(), req.SessionKey, req.Config)
 	if err != nil {
 		ec := fctx.Unwrap(err)
 		httputil.LoggerFromContext(r.Context()).Error(fmt.Sprintf("%+v: %+v", err, ec))
@@ -75,8 +75,7 @@ func (h *ConfigurationSessionHandler) Create(w http.ResponseWriter, r *http.Requ
 	err := h.module.CreateConfigurationSession(
 		r.Context(),
 		configuration_session.CreateConfigurationSession{
-			ProductSetID: req.ProductSetID,
-			Config:       req.Config,
+			Config: req.Config,
 		},
 		configuration_session.Contact{
 			Name:  req.Contact.Name,

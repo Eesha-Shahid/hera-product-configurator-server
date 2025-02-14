@@ -11,8 +11,8 @@ import (
 )
 
 type Module interface {
-	GetConfigurationSession(ctx context.Context, sessionKey string, productSetID int) (*ConfigurationSession, error)
-	UpdateConfigurationSession(ctx context.Context, sessionKey string, productSetID int, config string) error
+	GetConfigurationSession(ctx context.Context, sessionKey string) (*ConfigurationSession, error)
+	UpdateConfigurationSession(ctx context.Context, sessionKey string, config string) error
 	CreateConfigurationSession(ctx context.Context, createConfigData CreateConfigurationSession, contactData Contact) error
 }
 
@@ -21,8 +21,8 @@ type module struct {
 	contactAccessor contact.Accessor
 }
 
-func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string, productSetID int) (*ConfigurationSession, error) {
-	cs, err := m.accessor.GetConfigurationSession(ctx, sessionKey, productSetID)
+func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string) (*ConfigurationSession, error) {
+	cs, err := m.accessor.GetConfigurationSession(ctx, sessionKey)
 	if err != nil {
 		return nil, fault.Wrap(err)
 	}
@@ -34,8 +34,8 @@ func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string,
 	}, nil
 }
 
-func (m *module) UpdateConfigurationSession(ctx context.Context, sessionKey string, productSetID int, config string) error {
-	return m.accessor.UpdateConfigurationSession(ctx, sessionKey, productSetID, config)
+func (m *module) UpdateConfigurationSession(ctx context.Context, sessionKey string, config string) error {
+	return m.accessor.UpdateConfigurationSession(ctx, sessionKey, config)
 }
 
 func (m *module) CreateConfigurationSession(ctx context.Context, createConfigData CreateConfigurationSession, contactData Contact) error {
@@ -62,7 +62,7 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	}
 
 	version := httputil.VersionFromContext(ctx)
-	return m.accessor.CreateConfigurationSession(ctx, createConfigData.ProductSetID, version, createConfigData.Config, contactID)
+	return m.accessor.CreateConfigurationSession(ctx, version, createConfigData.Config, contactID)
 }
 
 func NewModule(accessor configuration_session.Accessor, contactAccessor contact.Accessor) Module {

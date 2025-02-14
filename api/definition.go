@@ -32,8 +32,8 @@ type ProductSet struct {
 }
 
 type GetConfigurationSessionRequest struct {
-	ProductSetID int    `json:"product_set_id" validate:"required"`
-	SessionKey   string `json:"session_key" validate:"required"`
+	// ProductSetID int    `json:"product_set_id" validate:"required"`
+	SessionKey string `json:"session_key" validate:"required"`
 }
 
 func (req *GetConfigurationSessionRequest) Bind(r *http.Request) error {
@@ -51,9 +51,8 @@ func (rd *GetConfigurationSessionResponse) Render(w http.ResponseWriter, r *http
 }
 
 type UpdateConfigurationSessionRequest struct {
-	ProductSetID int    `json:"product_set_id" validate:"required"`
-	SessionKey   string `json:"session_key" validate:"required"`
-	Config       string `json:"config" validate:"required"`
+	SessionKey string `json:"session_key" validate:"required"`
+	Config     string `json:"config" validate:"required"`
 }
 
 func (req *UpdateConfigurationSessionRequest) Bind(r *http.Request) error {
@@ -69,9 +68,8 @@ func (rd *UpdateConfigurationSessionResponse) Render(w http.ResponseWriter, r *h
 }
 
 type CreateConfigurationSessionRequest struct {
-	ProductSetID int     `json:"product_set_id" validate:"required"`
-	Config       string  `json:"config" validate:"required"`
-	Contact      Contact `json:"contact" validate:"required"`
+	Config  string  `json:"config" validate:"required"`
+	Contact Contact `json:"contact" validate:"required"`
 }
 
 type Contact struct {

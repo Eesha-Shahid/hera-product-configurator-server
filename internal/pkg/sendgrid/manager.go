@@ -27,10 +27,7 @@ func (m *manager) SendSavedConfiguration(ctx context.Context, param *SendParam) 
 	}
 
 	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, SavedConfigurationVariables{
-		SessionLink: param.Data["session_link"],
-		ContactName: param.Data["contact_name"],
-	}); err != nil {
+	if err := tmpl.Execute(&buf, param.Data); err != nil {
 		return fault.Wrap(err)
 	}
 
@@ -47,12 +44,7 @@ func (m *manager) SendContactDetails(ctx context.Context, param *SendParam) erro
 	}
 
 	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, ContactVariables{
-		SessionLink:  param.Data["session_link"],
-		ContactName:  param.Data["contact_name"],
-		ContactEmail: param.Data["contact_email"],
-		ContactPhone: param.Data["contact_phone"],
-	}); err != nil {
+	if err := tmpl.Execute(&buf, param.Data); err != nil {
 		return fault.Wrap(err)
 	}
 
@@ -77,16 +69,4 @@ func NewManager(accessor Accessor) *manager {
 	return &manager{
 		accessor: accessor,
 	}
-}
-
-type SavedConfigurationVariables struct {
-	SessionLink string
-	ContactName string
-}
-
-type ContactVariables struct {
-	SessionLink  string
-	ContactName  string
-	ContactEmail string
-	ContactPhone string
 }

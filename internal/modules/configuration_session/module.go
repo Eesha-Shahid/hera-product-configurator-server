@@ -84,8 +84,8 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 		},
 		Subject: fmt.Sprintf("Your design has been been successfully saved [%s]", sessionKey),
 		Data: map[string]string{
-			"session_link": sessionLink,
-			"contact_name": contactData.Name,
+			"SessionLink": sessionLink,
+			"ContactName": contactData.Name,
 		},
 	}); err != nil {
 		ec := fctx.Unwrap(err)
@@ -105,10 +105,10 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 		},
 		Subject: "Potential Client Saved a Design - Contact Details & Design Link",
 		Data: map[string]string{
-			"session_link":  sessionLink,
-			"contact_name":  contactData.Name,
-			"contact_email": contactData.Email,
-			"contact_phone": contactData.Phone,
+			"SessionLink":  sessionLink,
+			"ContactName":  contactData.Name,
+			"ContactEmail": contactData.Email,
+			"ContactPhone": contactData.Phone,
 		},
 	}); err != nil {
 		ec := fctx.Unwrap(err)

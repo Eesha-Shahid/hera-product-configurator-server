@@ -32,7 +32,7 @@ func main() {
 			middleware.Recoverer,
 			render.SetContentType(render.ContentTypeJSON),
 			cors.Handler(cors.Options{
-				AllowedOrigins: []string{"http://localhost:5173"},
+				AllowedOrigins: []string{"http://localhost:5173", "hera-product-configurator.shopxr.org"},
 				AllowedMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 				AllowedHeaders: []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
 			}),

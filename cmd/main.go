@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/go-chi/render"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/registry"
+	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
 )
 
@@ -32,7 +33,7 @@ func main() {
 			middleware.Recoverer,
 			render.SetContentType(render.ContentTypeJSON),
 			cors.Handler(cors.Options{
-				AllowedOrigins: []string{"http://localhost:5173", "hera-product-configurator.shopxr.org"},
+				AllowedOrigins: []string{"http://localhost:5173", config.GetConfiguratorUrl()},
 				AllowedMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 				AllowedHeaders: []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
 			}),

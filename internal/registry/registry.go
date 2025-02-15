@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"os"
@@ -15,7 +16,7 @@ import (
 	product_setPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/product_set"
 	sendgridPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/sendgrid"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
-	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
@@ -27,21 +28,21 @@ type Registry struct {
 func NewRegistry(logger *slog.Logger) *Registry {
 	reg := &Registry{}
 
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
-		os.Getenv("DB_USER"),
-		os.Getenv("DB_PASSWORD"),
-		os.Getenv("DB_HOST"),
-		os.Getenv("DB_PORT"),
-		os.Getenv("DB_NAME"),
-	)
+	databaseURL := os.Getenv("DATABASE_URL")
+	sqlDB, err := sql.Open("pgx", databaseURL)
+	if err != nil {
+		panic(fmt.Sprintf("[sql] failed to connect database: %+v", err))
+	}
 
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
+	db, err := gorm.Open(postgres.New(postgres.Config{
+		Conn: sqlDB,
+	}), &gorm.Config{
 		Logger: NewGormLogger(
 			WithLogger(logger),
 		),
 	})
 	if err != nil {
-		panic(fmt.Sprintf("failed to connect database: %+v", err))
+		panic(fmt.Sprintf("[gorm] failed to connect database: %+v", err))
 	}
 
 	sendgridClient := sendgrid.NewSendClient(config.GetSendgridApiKey())

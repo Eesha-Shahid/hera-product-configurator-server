@@ -77,6 +77,11 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	}
 	sessionLink := buildSessionLink(sessionKey)
 
+	client, err := m.clientAccessor.GetClient(ctx, clientID)
+	if err != nil {
+		return fault.Wrap(err)
+	}
+
 	g, groupCtx := errgroup.WithContext(ctx)
 
 	g.Go(func() error {
@@ -86,10 +91,11 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 				Name:  contactData.Name,
 				Email: contactData.Email,
 			},
-			Subject: fmt.Sprintf("Your design has been been successfully saved [%s]", sessionKey),
+			Subject: fmt.Sprintf("%s | Your design has been been successfully saved [%s]", client.Name, sessionKey),
 			Data: map[string]string{
 				"SessionLink": sessionLink,
 				"ContactName": contactData.Name,
+				"ProductName": "Vanity Cabinet Set", // TODO: make it dynamic by querying the product set name
 			},
 		}); err != nil {
 			ec := fctx.Unwrap(err)
@@ -100,11 +106,6 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	})
 
 	g.Go(func() error {
-		client, err := m.clientAccessor.GetClient(ctx, clientID)
-		if err != nil {
-			return fault.Wrap(err)
-		}
-
 		if err := m.sendgridManager.SendContactDetails(ctx, &sendgrid.SendParam{
 			From: sendgrid.DefaultSender,
 			To: sendgrid.Address{

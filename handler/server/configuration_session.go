@@ -33,9 +33,10 @@ func (h *ConfigurationSessionHandler) Get(w http.ResponseWriter, r *http.Request
 	}
 
 	render.Render(w, r, &api.GetConfigurationSessionResponse{
-		Id:      cs.Id,
-		Version: cs.Version,
-		Config:  cs.Config,
+		Id:       cs.Id,
+		Version:  cs.Version,
+		Config:   cs.Config,
+		Metadata: cs.Metadata,
 	})
 }
 
@@ -76,7 +77,8 @@ func (h *ConfigurationSessionHandler) Create(w http.ResponseWriter, r *http.Requ
 	err := h.module.CreateConfigurationSession(
 		r.Context(),
 		configuration_session.CreateConfigurationSession{
-			Config: req.Config,
+			Config:   req.Config,
+			Metadata: req.Metadata,
 		},
 		configuration_session.Contact{
 			Name:  req.Contact.Name,

@@ -41,9 +41,10 @@ func (req *GetConfigurationSessionRequest) Bind(r *http.Request) error {
 }
 
 type GetConfigurationSessionResponse struct {
-	Id      int    `json:"id"`
-	Version int    `json:"version"`
-	Config  string `json:"config"`
+	Id       int    `json:"id"`
+	Version  int    `json:"version"`
+	Config   string `json:"config"`
+	Metadata string `json:"metadata"`
 }
 
 func (rd *GetConfigurationSessionResponse) Render(w http.ResponseWriter, r *http.Request) error {
@@ -69,6 +70,7 @@ func (rd *UpdateConfigurationSessionResponse) Render(w http.ResponseWriter, r *h
 
 type CreateConfigurationSessionRequest struct {
 	Config   string  `json:"config" validate:"required"`
+	Metadata string  `json:"metadata"`
 	Contact  Contact `json:"contact" validate:"required"`
 	ClientID int     `json:"client_id" validate:"required"`
 }

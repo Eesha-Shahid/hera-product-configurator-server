@@ -37,9 +37,10 @@ func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string)
 	}
 
 	return &ConfigurationSession{
-		Id:      cs.Id,
-		Version: cs.Version,
-		Config:  cs.Config,
+		Id:       cs.Id,
+		Version:  cs.Version,
+		Config:   cs.Config,
+		Metadata: cs.Metadata,
 	}, nil
 }
 
@@ -71,7 +72,7 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	}
 
 	version := httputil.VersionFromContext(ctx)
-	sessionKey, err := m.accessor.CreateConfigurationSession(ctx, version, createConfigData.Config, contactID)
+	sessionKey, err := m.accessor.CreateConfigurationSession(ctx, version, createConfigData.Config, createConfigData.Metadata, contactID)
 	if err != nil {
 		return fault.Wrap(err)
 	}

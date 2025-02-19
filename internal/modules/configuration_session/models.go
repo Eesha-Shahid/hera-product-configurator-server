@@ -1,13 +1,15 @@
 package configuration_session
 
 type ConfigurationSession struct {
-	Id      int
-	Version int
-	Config  string
+	Id       int
+	Version  int
+	Config   string
+	Metadata string
 }
 
 type CreateConfigurationSession struct {
-	Config string
+	Config   string
+	Metadata string
 }
 
 type Contact struct {

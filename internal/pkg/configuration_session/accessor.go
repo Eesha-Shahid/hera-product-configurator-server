@@ -12,7 +12,7 @@ import (
 type Accessor interface {
 	GetConfigurationSession(ctx context.Context, key string) (*ConfigurationSession, error)
 	UpdateConfigurationSession(ctx context.Context, key string, config string) error
-	CreateConfigurationSession(ctx context.Context, version int, config string, contactID int) (string, error)
+	CreateConfigurationSession(ctx context.Context, version int, config string, metadata string, contactID int) (string, error)
 }
 
 type accessor struct {
@@ -47,6 +47,7 @@ func (a *accessor) CreateConfigurationSession(
 	ctx context.Context,
 	version int,
 	config string,
+	metadata string,
 	contactID int,
 ) (string, error) {
 	sessionKey := generateKey(16)
@@ -54,6 +55,7 @@ func (a *accessor) CreateConfigurationSession(
 		SessionKey: sessionKey,
 		Version:    version,
 		Config:     config,
+		Metadata:   metadata,
 		ContactID:  contactID,
 	}).Error; err != nil {
 		return "", fault.Wrap(err)

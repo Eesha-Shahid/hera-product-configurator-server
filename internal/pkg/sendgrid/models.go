@@ -4,7 +4,7 @@ type SendParam struct {
 	From    Address
 	To      Address
 	Subject string
-	Data    map[string]string
+	Data    map[string]any
 
 	plainTextContent string
 	htmlContent      string

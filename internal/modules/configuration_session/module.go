@@ -2,6 +2,7 @@ package configuration_session
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 
@@ -93,7 +94,7 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 				Email: contactData.Email,
 			},
 			Subject: fmt.Sprintf("%s | Your design has been been successfully saved [%s]", client.Name, sessionKey),
-			Data: map[string]string{
+			Data: map[string]any{
 				"SessionLink": sessionLink,
 				"ContactName": contactData.Name,
 				"ProductName": "Vanity Cabinet Set", // TODO: make it dynamic by querying the product set name
@@ -107,6 +108,20 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	})
 
 	g.Go(func() error {
+		metadata := &Metadata{}
+		if createConfigData.Metadata != "" {
+			if err := json.Unmarshal([]byte(createConfigData.Metadata), metadata); err != nil {
+				httputil.LoggerFromContext(groupCtx).Warn(fmt.Sprintf("failed to unmarshal metadata: %v", err))
+			}
+		}
+		includeInstallation := false
+		for feeType, include := range metadata.FeeMap {
+			if feeType == installationFee && include {
+				includeInstallation = true
+				break
+			}
+		}
+
 		if err := m.sendgridManager.SendContactDetails(ctx, &sendgrid.SendParam{
 			From: sendgrid.DefaultSender,
 			To: sendgrid.Address{
@@ -114,11 +129,12 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 				Email: client.ContactEmail,
 			},
 			Subject: "Potential Client Saved a Design - Contact Details & Design Link",
-			Data: map[string]string{
-				"SessionLink":  sessionLink,
-				"ContactName":  contactData.Name,
-				"ContactEmail": contactData.Email,
-				"ContactPhone": contactData.Phone,
+			Data: map[string]any{
+				"SessionLink":         sessionLink,
+				"ContactName":         contactData.Name,
+				"ContactEmail":        contactData.Email,
+				"ContactPhone":        contactData.Phone,
+				"IncludeInstallation": includeInstallation,
 			},
 		}); err != nil {
 			ec := fctx.Unwrap(err)

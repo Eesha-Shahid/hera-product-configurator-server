@@ -10,4 +10,8 @@
       >{{ .SessionLink }}</a
     >
   </li>
+  <li>
+    <strong>Include Installation?</strong>: {{ if .IncludeInstallation }}Yes{{
+    else }}No{{ end }}
+  </li>
 </ul>

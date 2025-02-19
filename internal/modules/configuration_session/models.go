@@ -17,3 +17,13 @@ type Contact struct {
 	Email string
 	Phone string
 }
+
+type Metadata struct {
+	FeeMap map[feeType]bool `json:"feeMap"`
+}
+
+type feeType string
+
+const (
+	installationFee feeType = "installation"
+)

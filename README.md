@@ -2,7 +2,7 @@
 
 # Hera Product Configurator Server
 
-This project is a Go application that serves as a product configurator server. It uses the Chi router for handling HTTP requests and includes middleware for enhanced request processing. The application also connects to a MySQL database.
+This project is a Go application that serves as a product configurator server. It uses the Chi router for handling HTTP requests and includes middleware for enhanced request processing. The application also connects to a Postgres database.
 
 ## Project Structure
 
@@ -44,7 +44,7 @@ The application currently has a single route:
 
 ## Database Configuration
 
-The application connects to a MySQL database. The database service is defined in the `docker-compose.yml` file. You can configure the database settings such as username, password, and database name in that file.
+The application connects to a Postgres database. The database service is defined in the `docker-compose.yml` file. You can configure the database settings such as username, password, and database name in that file.
 
 ## Contributing
 

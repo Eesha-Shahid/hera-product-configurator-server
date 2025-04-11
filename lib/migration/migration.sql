@@ -22,8 +22,9 @@ CREATE TABLE configuration_sessions (
     updated_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL,
     config JSONB NOT NULL,
+    metadata JSONB NULL,
     contact_id INTEGER NOT NULL,
-    UNIQUE (session_key),
+    UNIQUE (session_key)
 );
 
 CREATE INDEX idx_contact_id ON configuration_sessions (contact_id);
@@ -35,7 +36,7 @@ CREATE TABLE product_sets (
     updated_at INTEGER NOT NULL,
     logo TEXT NOT NULL,
     client_id INTEGER NOT NULL,
-    product_set_key VARCHAR(255) NOT NULL,
+    product_set_key VARCHAR(255) NOT NULL
 );
 
 CREATE INDEX idx_client_id ON product_sets (client_id);

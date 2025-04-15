@@ -1,6 +1,10 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strconv"
+	"time"
+)
 
 func GetConfiguratorUrl() string {
 	return os.Getenv("CONFIGURATOR_URL")
@@ -8,4 +12,17 @@ func GetConfiguratorUrl() string {
 
 func GetSendgridApiKey() string {
 	return os.Getenv("SENDGRID_API_KEY")
+}
+
+func GetJwtSecret() []byte {
+	return []byte(os.Getenv("JWT_SECRET"))
+}
+
+func GetJwtExpiry() time.Duration {
+	expiryStr := os.Getenv("JWT_EXPIRY")
+	expiry, err := strconv.Atoi(expiryStr)
+	if err != nil {
+		return time.Hour
+	}
+	return time.Duration(expiry) * time.Minute
 }

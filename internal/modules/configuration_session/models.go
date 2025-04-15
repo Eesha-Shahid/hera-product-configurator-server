@@ -1,10 +1,12 @@
 package configuration_session
 
 type ConfigurationSession struct {
-	Id       int
-	Version  int
-	Config   string
-	Metadata string
+	Id        int
+	Version   int
+	Config    string
+	Metadata  string
+	ContactID int `json:"contact_id"`
+	CreatedAt int `json:"created_at" gorm:"autoCreateTime"`
 }
 
 type CreateConfigurationSession struct {

@@ -17,7 +17,7 @@ type accessor struct {
 
 func (a *accessor) GetProductSet(ctx context.Context, clientID int) ([]*ProductSet, error) {
 	var productSets []*ProductSet
-	if err := a.db.Where(&ProductSet{
+	if err := a.db.WithContext(ctx).Where(&ProductSet{
 		ClientID: clientID,
 	}).Find(&productSets).Error; err != nil {
 		return nil, fault.Wrap(err)

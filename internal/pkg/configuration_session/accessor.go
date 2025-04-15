@@ -10,16 +10,17 @@ import (
 )
 
 type Accessor interface {
-	GetConfigurationSession(ctx context.Context, key string) (*ConfigurationSession, error)
-	UpdateConfigurationSession(ctx context.Context, key string, config string) error
-	CreateConfigurationSession(ctx context.Context, version int, config string, metadata string, contactID int) (string, error)
+	GetByKey(ctx context.Context, key string) (*ConfigurationSession, error)
+	GetAll(ctx context.Context) ([]*ConfigurationSession, error)
+	Update(ctx context.Context, key string, config string) error
+	Create(ctx context.Context, version int, config string, metadata string, contactID int) (string, error)
 }
 
 type accessor struct {
 	db *gorm.DB
 }
 
-func (a *accessor) GetConfigurationSession(
+func (a *accessor) GetByKey(
 	ctx context.Context,
 	key string,
 ) (*ConfigurationSession, error) {
@@ -33,7 +34,17 @@ func (a *accessor) GetConfigurationSession(
 	return configSession, nil
 }
 
-func (a *accessor) UpdateConfigurationSession(
+func (a *accessor) GetAll(ctx context.Context) ([]*ConfigurationSession, error) {
+	var sessions []*ConfigurationSession
+	err := a.db.WithContext(ctx).
+		Find(&sessions).Error
+	if err != nil {
+		return nil, fault.Wrap(err)
+	}
+	return sessions, nil
+}
+
+func (a *accessor) Update(
 	ctx context.Context,
 	key string,
 	config string,
@@ -43,7 +54,7 @@ func (a *accessor) UpdateConfigurationSession(
 	}).Update("config", config).Error
 }
 
-func (a *accessor) CreateConfigurationSession(
+func (a *accessor) Create(
 	ctx context.Context,
 	version int,
 	config string,

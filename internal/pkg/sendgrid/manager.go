@@ -8,11 +8,13 @@ import (
 	"text/template"
 
 	"github.com/Southclaws/fault"
+	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
 )
 
 type Manager interface {
 	SendSavedConfiguration(ctx context.Context, param *SendParam) error
 	SendContactDetails(ctx context.Context, param *SendParam) error
+	SendResetLink(ctx context.Context, param *SendParam, resetToken string) error
 }
 
 type manager struct {
@@ -50,6 +52,14 @@ func (m *manager) SendContactDetails(ctx context.Context, param *SendParam) erro
 
 	param.htmlContent = buf.String()
 
+	return m.accessor.SendEmail(ctx, param)
+}
+
+func (m *manager) SendResetLink(ctx context.Context, param *SendParam, resetToken string) error {
+	baseUrl := config.GetConfiguratorUrl()
+	resetUrl := baseUrl + "/auth/reset-password/" + resetToken
+	param.plainTextContent = "Click the link below to reset your password:\n\n" + resetUrl
+	param.htmlContent = "<strong>Click the link below to reset your password:</strong><br><a href=\"" + resetUrl + "\">Reset Password</a>"
 	return m.accessor.SendEmail(ctx, param)
 }
 

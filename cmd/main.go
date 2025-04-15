@@ -14,6 +14,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/go-chi/render"
+	auth "github.com/shopxr-lib/hera-product-configurator-server/internal/middleware"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/user"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/registry"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
@@ -45,12 +47,46 @@ func main() {
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello, world!"))
 	})
+
 	r.Route("/v1", func(r chi.Router) {
 		r.Use(httputil.SetVersion(1))
-		r.Post("/product-set/get", registry.ProductSetHandler.Get)
-		r.Post("/configuration-session/get", registry.ConfigurationSessionHandler.Get)
-		r.Post("/configuration-session/update", registry.ConfigurationSessionHandler.Update)
-		r.Post("/configuration-session/create", registry.ConfigurationSessionHandler.Create)
+
+		// Authentication Routes
+		r.Route("/auth", func(r chi.Router) {
+			r.Post("/register", registry.AuthHandler.RegisterUser)
+			r.Post("/login", registry.AuthHandler.LoginUser)
+			r.Post("/forgot-password", registry.AuthHandler.ForgotPassword)
+			r.Post("/reset-password", registry.AuthHandler.ResetPassword)
+		})
+
+		// User Routes (Protected Routes)
+		r.Group(func(r chi.Router) {
+			r.Use(auth.AuthMiddleware())
+
+			r.Route("/contacts", func(r chi.Router) {
+				r.Get("/", registry.ContactHandler.GetContacts)
+				r.With(auth.RoleRequired([]user.RoleType{user.RoleSalesperson, user.RoleAdmin})).Post("/{id}/update", registry.ContactHandler.UpdateContact)
+			})
+
+			r.Route("/users", func(r chi.Router) {
+				r.Get("/", registry.AuthHandler.GetAllUsers)
+				r.Get("/me", registry.AuthHandler.GetProfile)
+				r.With(auth.RoleRequired([]user.RoleType{user.RoleAdmin})).Post("/{id}/approve", registry.AuthHandler.ToggleApprove)
+				r.With(auth.RoleRequired([]user.RoleType{user.RoleAdmin})).Post("/{id}/delete", registry.AuthHandler.ToggleSoftDeleteUser)
+			})
+		})
+
+		// Product Set Routes
+		r.Route("/product-set", func(r chi.Router) {
+			r.Post("/get", registry.ProductSetHandler.Get)
+		})
+
+		// Configuration Session Routes
+		r.Route("/configuration-session", func(r chi.Router) {
+			r.Post("/get", registry.ConfigurationSessionHandler.Get)
+			r.Post("/update", registry.ConfigurationSessionHandler.Update)
+			r.Post("/create", registry.ConfigurationSessionHandler.Create)
+		})
 	})
 
 	srv := &http.Server{

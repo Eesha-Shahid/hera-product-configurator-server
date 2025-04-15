@@ -3,6 +3,7 @@ package configuration_session
 import (
 	"testing"
 
+	"github.com/shopxr-lib/hera-product-configurator-server/lib/util"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -33,7 +34,7 @@ func Test_buildSessionLink(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			got := buildSessionLink(tt.args.sessionKey)
+			got := util.BuildSessionLink(tt.args.sessionKey)
 			assert.Equal(t, tt.want, got)
 		})
 	}

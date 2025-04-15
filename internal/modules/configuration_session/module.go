@@ -4,17 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
 
 	"github.com/Southclaws/fault"
 	"github.com/Southclaws/fault/fctx"
+
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/client"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/configuration_session"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/contact"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/sendgrid"
-	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/user"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/errors"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
+	"github.com/shopxr-lib/hera-product-configurator-server/lib/util"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -29,10 +30,11 @@ type module struct {
 	contactAccessor contact.Accessor
 	sendgridManager sendgrid.Manager
 	clientAccessor  client.Accessor
+	userAccessor    user.Accessor
 }
 
 func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string) (*ConfigurationSession, error) {
-	cs, err := m.accessor.GetConfigurationSession(ctx, sessionKey)
+	cs, err := m.accessor.GetByKey(ctx, sessionKey)
 	if err != nil {
 		return nil, fault.Wrap(err)
 	}
@@ -45,17 +47,35 @@ func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string)
 	}, nil
 }
 
+func (m *module) GetAllConfigurationSessions(ctx context.Context) ([]*ConfigurationSession, error) {
+	sessions, err := m.accessor.GetAll(ctx)
+	if err != nil {
+		return nil, fault.Wrap(err)
+	}
+
+	mappedSessions := make([]*ConfigurationSession, len(sessions))
+	for i, session := range sessions {
+		mappedSessions[i] = &ConfigurationSession{
+			Id:       session.Id,
+			Version:  session.Version,
+			Config:   session.Config,
+			Metadata: session.Metadata,
+		}
+	}
+
+	return mappedSessions, nil
+}
+
 func (m *module) UpdateConfigurationSession(ctx context.Context, sessionKey string, config string) error {
-	return m.accessor.UpdateConfigurationSession(ctx, sessionKey, config)
+	return m.accessor.Update(ctx, sessionKey, config)
 }
 
 func (m *module) CreateConfigurationSession(ctx context.Context, createConfigData CreateConfigurationSession, contactData Contact, clientID int) error {
 	contactID := 0
-
-	existingContact, err := m.contactAccessor.GetContact(ctx, contactData.Email, contactData.Phone)
+	existingContact, err := m.contactAccessor.GetByKeys(ctx, contactData.Email, contactData.Phone)
 	if err != nil {
 		if errors.IsErrRecordNotFound(err) {
-			newContactID, err := m.contactAccessor.CreateContact(ctx, contact.CreateContact{
+			newContactID, err := m.contactAccessor.Create(ctx, contact.CreateContact{
 				Name:  contactData.Name,
 				Email: contactData.Email,
 				Phone: contactData.Phone,
@@ -73,11 +93,11 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	}
 
 	version := httputil.VersionFromContext(ctx)
-	sessionKey, err := m.accessor.CreateConfigurationSession(ctx, version, createConfigData.Config, createConfigData.Metadata, contactID)
+	sessionKey, err := m.accessor.Create(ctx, version, createConfigData.Config, createConfigData.Metadata, contactID)
 	if err != nil {
 		return fault.Wrap(err)
 	}
-	sessionLink := buildSessionLink(sessionKey)
+	sessionLink := util.BuildSessionLink(sessionKey)
 
 	client, err := m.clientAccessor.GetClient(ctx, clientID)
 	if err != nil {
@@ -85,7 +105,6 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	}
 
 	g, groupCtx := errgroup.WithContext(ctx)
-
 	g.Go(func() error {
 		if err := m.sendgridManager.SendSavedConfiguration(groupCtx, &sendgrid.SendParam{
 			From: sendgrid.DefaultSender,
@@ -150,28 +169,18 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	return nil
 }
 
-func buildSessionLink(sessionKey string) string {
-	baseUrl := config.GetConfiguratorUrl()
-	u, err := url.Parse(baseUrl)
-	if err != nil {
-		return ""
-	}
-	q := u.Query()
-	q.Set("session_key", sessionKey)
-	u.RawQuery = q.Encode()
-	return u.String()
-}
-
 func NewModule(
 	accessor configuration_session.Accessor,
 	contactAccessor contact.Accessor,
 	clientAccessor client.Accessor,
 	sendgridManager sendgrid.Manager,
+	userAccessor user.Accessor,
 ) Module {
 	return &module{
 		accessor:        accessor,
 		contactAccessor: contactAccessor,
 		clientAccessor:  clientAccessor,
 		sendgridManager: sendgridManager,
+		userAccessor:    userAccessor,
 	}
 }

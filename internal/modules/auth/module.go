@@ -80,7 +80,7 @@ func (m *module) LoginUser(ctx context.Context, email, password string) (string,
 		return "", nil, fault.Wrap(errors.New("your account has been temporarily disabled by the admin"))
 	}
 
-	if bcrypt.CompareHashAndPassword([]byte(foundUser.Password), []byte(password)) != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(foundUser.Password), []byte(password)); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return "", nil, fault.Wrap(errors.New("invalid email or password"))
 		}

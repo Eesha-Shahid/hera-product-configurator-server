@@ -3,6 +3,7 @@ package registry
 import (
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/sendgrid/sendgrid-go"
 	"github.com/shopxr-lib/hera-product-configurator-server/handler/server"
@@ -16,9 +17,11 @@ import (
 	configuration_sessionPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/configuration_session"
 	contactPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/contact"
 	product_setPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/product_set"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/respond_io"
 	sendgridPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/sendgrid"
 	user "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/user"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
+	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
 )
 
 type Registry struct {
@@ -44,8 +47,14 @@ func NewRegistry(logger *slog.Logger) *Registry {
 	clientAccessor := clientPkg.NewAccessor(db)
 	sendgridAccessor := sendgridPkg.NewAccessor(sendgridClient)
 	userAccessor := user.NewAccessor(db)
-
+	respondIOClient := httputil.NewHTTPClient(
+		15*time.Second,
+		config.GetRespondApiUrl(),
+		config.GetRespondApiKey(),
+	)
+	respondIOAccesor := respond_io.NewAccessor(respondIOClient)
 	sendgridManager := sendgridPkg.NewManager(sendgridAccessor)
+	respondIOManager := respond_io.NewManager(respondIOAccesor)
 
 	configurationSessionModule := configuration_session.NewModule(
 		configurationSessionAccessor,
@@ -53,6 +62,7 @@ func NewRegistry(logger *slog.Logger) *Registry {
 		clientAccessor,
 		sendgridManager,
 		userAccessor,
+		respondIOManager,
 	)
 	productSetModule := product_set.NewModule(productSetAccessor)
 	authModule := auth.NewModule(

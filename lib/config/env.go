@@ -26,3 +26,11 @@ func GetJwtExpiry() time.Duration {
 	}
 	return time.Duration(expiry) * time.Minute
 }
+
+func GetRespondApiUrl() string {
+	return os.Getenv("RESPOND_API_URL")
+}
+
+func GetRespondApiKey() string {
+	return os.Getenv("RESPOND_API_KEY")
+}

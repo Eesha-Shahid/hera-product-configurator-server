@@ -3,7 +3,10 @@ package configuration_session
 import (
 	"context"
 	"encoding/json"
+
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/Southclaws/fault"
 	"github.com/Southclaws/fault/fctx"
@@ -11,9 +14,10 @@ import (
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/client"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/configuration_session"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/contact"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/respond_io"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/sendgrid"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/user"
-	"github.com/shopxr-lib/hera-product-configurator-server/lib/errors"
+	errorUtil "github.com/shopxr-lib/hera-product-configurator-server/lib/errors"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/util"
 	"golang.org/x/sync/errgroup"
@@ -26,11 +30,12 @@ type Module interface {
 }
 
 type module struct {
-	accessor        configuration_session.Accessor
-	contactAccessor contact.Accessor
-	sendgridManager sendgrid.Manager
-	clientAccessor  client.Accessor
-	userAccessor    user.Accessor
+	accessor         configuration_session.Accessor
+	contactAccessor  contact.Accessor
+	sendgridManager  sendgrid.Manager
+	clientAccessor   client.Accessor
+	userAccessor     user.Accessor
+	respondIOManager respond_io.Manager
 }
 
 func (m *module) GetConfigurationSession(ctx context.Context, sessionKey string) (*ConfigurationSession, error) {
@@ -74,7 +79,7 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	contactID := 0
 	existingContact, err := m.contactAccessor.GetByKeys(ctx, contactData.Email, contactData.Phone)
 	if err != nil {
-		if errors.IsErrRecordNotFound(err) {
+		if errorUtil.IsErrRecordNotFound(err) {
 			newContactID, err := m.contactAccessor.Create(ctx, contact.CreateContact{
 				Name:  contactData.Name,
 				Email: contactData.Email,
@@ -92,6 +97,43 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 		contactID = existingContact.ID
 	}
 
+	var (
+		respondContact  bool
+		appointmentMade bool
+	)
+
+	// Check or create Respond.io contact
+	phoneContact, err := m.respondIOManager.GetContactByKey(ctx, "phone", contactData.Phone)
+	if err == nil {
+		respondContact = true
+		for _, tag := range phoneContact.Tags {
+			if tag == "Appointment" {
+				appointmentMade = true
+				break
+			}
+		}
+
+	} else {
+		firstName, lastName := "", ""
+		if parts := strings.Fields(contactData.Name); len(parts) > 0 {
+			firstName = parts[0]
+			if len(parts) > 1 {
+				lastName = strings.Join(parts[1:], " ")
+			}
+		}
+
+		errRespond := m.respondIOManager.CreateContact(ctx, respond_io.RespondContact{
+			FirstName: firstName,
+			LastName:  lastName,
+			Email:     contactData.Email,
+			Phone:     contactData.Phone,
+		})
+		if errRespond != nil {
+			return fault.Wrap(err)
+		}
+		respondContact = true
+	}
+
 	version := httputil.VersionFromContext(ctx)
 	sessionKey, err := m.accessor.Create(ctx, version, createConfigData.Config, createConfigData.Metadata, contactID)
 	if err != nil {
@@ -101,10 +143,15 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 
 	client, err := m.clientAccessor.GetClient(ctx, clientID)
 	if err != nil {
+		if errorUtil.IsErrRecordNotFound(err) {
+			return fault.Wrap(errors.New("client does not exist"))
+		}
 		return fault.Wrap(err)
 	}
 
 	g, groupCtx := errgroup.WithContext(ctx)
+
+	// -------------- Send Email to Lead -------------
 	g.Go(func() error {
 		if err := m.sendgridManager.SendSavedConfiguration(groupCtx, &sendgrid.SendParam{
 			From: sendgrid.DefaultSender,
@@ -126,6 +173,7 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 		return nil
 	})
 
+	// ------------- Send Email to Client ------------
 	g.Go(func() error {
 		metadata := &Metadata{}
 		if createConfigData.Metadata != "" {
@@ -162,6 +210,30 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 		return nil
 	})
 
+	// -------- Send WhatsApp message to Lead --------
+	g.Go(func() error {
+		if !respondContact {
+			return nil
+		}
+
+		productName := "Vanity Cabinet Set"
+		if err := m.respondIOManager.SendSavedConfiguration(groupCtx, respond_io.SavedConfigPayload{
+			Name:        contactData.Name,
+			Phone:       contactData.Phone,
+			ProductName: productName,
+			SessionLink: sessionLink,
+		}); err != nil {
+			httputil.LoggerFromContext(groupCtx).Warn(fmt.Sprintf("failed to send design link over whatsapp: %v", err))
+		}
+
+		if !appointmentMade {
+			if err := m.respondIOManager.SendAppointmentLink(groupCtx, contactData.Phone); err != nil {
+				httputil.LoggerFromContext(groupCtx).Warn(fmt.Sprintf("failed to send appointment link over whatsapp: %v", err))
+			}
+		}
+		return nil
+	})
+
 	if err := g.Wait(); err != nil {
 		return fault.Wrap(err)
 	}
@@ -175,12 +247,14 @@ func NewModule(
 	clientAccessor client.Accessor,
 	sendgridManager sendgrid.Manager,
 	userAccessor user.Accessor,
+	respondIOManager respond_io.Manager,
 ) Module {
 	return &module{
-		accessor:        accessor,
-		contactAccessor: contactAccessor,
-		clientAccessor:  clientAccessor,
-		sendgridManager: sendgridManager,
-		userAccessor:    userAccessor,
+		accessor:         accessor,
+		contactAccessor:  contactAccessor,
+		clientAccessor:   clientAccessor,
+		sendgridManager:  sendgridManager,
+		userAccessor:     userAccessor,
+		respondIOManager: respondIOManager,
 	}
 }

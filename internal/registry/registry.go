@@ -48,6 +48,7 @@ func NewRegistry(logger *slog.Logger) *Registry {
 	sendgridAccessor := sendgridPkg.NewAccessor(sendgridClient)
 	userAccessor := user.NewAccessor(db)
 	respondIOClient := httputil.NewHTTPClient(
+		"respond_io",
 		15*time.Second,
 		config.GetRespondApiUrl(),
 		config.GetRespondApiKey(),

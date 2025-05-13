@@ -15,7 +15,7 @@ type Accessor interface {
 	CreateContact(ctx context.Context, contact RespondContact) error
 	GetContactByKey(ctx context.Context, key string, value string) (*RespondContact, error)
 	GetWhatsAppChannelID(ctx context.Context) (int64, error)
-	SendTemplateMessage(ctx context.Context, phone, template string, components *[]Component) error
+	SendTemplateMessage(ctx context.Context, phone, template string, components []Component) error
 }
 
 type accessor struct {
@@ -66,26 +66,21 @@ func (a *accessor) GetWhatsAppChannelID(ctx context.Context) (int64, error) {
 	return 0, fault.Wrap(errors.New("whatsapp business channel not found"))
 }
 
-func (a *accessor) SendTemplateMessage(ctx context.Context, phone, template string, components *[]Component) error {
+func (a *accessor) SendTemplateMessage(ctx context.Context, phone, template string, components []Component) error {
 	channelID, err := a.GetWhatsAppChannelID(ctx)
 	if err != nil {
 		return fault.Wrap(err)
 	}
 
-	templateData := map[string]interface{}{
-		"name":         template,
-		"languageCode": "en",
-	}
-
-	if components != nil && len(*components) > 0 {
-		templateData["components"] = components
-	}
-
-	payload := map[string]interface{}{
-		"channelId": channelID,
-		"message": map[string]interface{}{
-			"type":     "whatsapp_template",
-			"template": templateData,
+	payload := TemplateMessagePayload{
+		ChannelID: channelID,
+		Message: TemplateBody{
+			Type: "whatsapp_template",
+			Template: TemplateData{
+				Name:         template,
+				LanguageCode: "en",
+				Components:   components,
+			},
 		},
 	}
 

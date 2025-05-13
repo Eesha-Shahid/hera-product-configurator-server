@@ -16,15 +16,55 @@ type SavedConfigPayload struct {
 	SessionLink string `json:"sessionLink"`
 }
 
-type Parameter struct {
-	Type string `json:"type"`
-	Text string `json:"text"`
+// Component Type
+type ComponentType string
+
+const (
+	Header ComponentType = "header"
+	Body   ComponentType = "body"
+	Footer ComponentType = "footer"
+)
+
+// Format Type
+type FormatType string
+
+const (
+	FormatText FormatType = "text"
+)
+
+// Parameter Type
+type ParameterType string
+
+const (
+	Text ParameterType = "text"
+)
+
+type ComponentParameter struct {
+	Type ParameterType `json:"type"`
+	Text string        `json:"text"`
+}
+type Component struct {
+	Type       ComponentType        `json:"type"`
+	Format     FormatType           `json:"format,omitempty"`
+	Text       string               `json:"text"`
+	Parameters []ComponentParameter `json:"parameters,omitempty"`
 }
 
-type Component struct {
-	Type       string      `json:"type"`
-	Parameters []Parameter `json:"parameters,omitempty"`
-	Text       string      `json:"text,omitempty"` // for footer
+// Template Payload
+type TemplateMessagePayload struct {
+	ChannelID int64        `json:"channelId"`
+	Message   TemplateBody `json:"message"`
+}
+
+type TemplateBody struct {
+	Type     string       `json:"type"`
+	Template TemplateData `json:"template"`
+}
+
+type TemplateData struct {
+	Name         string      `json:"name"`
+	LanguageCode string      `json:"languageCode"`
+	Components   []Component `json:"components"`
 }
 
 type Channel struct {

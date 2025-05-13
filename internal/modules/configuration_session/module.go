@@ -154,7 +154,10 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 	// -------------- Send Email to Lead -------------
 	g.Go(func() error {
 		if err := m.sendgridManager.SendSavedConfiguration(groupCtx, &sendgrid.SendParam{
-			From: sendgrid.DefaultSender,
+			From: sendgrid.Address{
+				Name:  client.Name,
+				Email: client.SupportEmail,
+			},
 			To: sendgrid.Address{
 				Name:  contactData.Name,
 				Email: contactData.Email,

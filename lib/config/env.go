@@ -10,10 +10,6 @@ func GetConfiguratorUrl() string {
 	return os.Getenv("CONFIGURATOR_URL")
 }
 
-func GetSendgridApiKey() string {
-	return os.Getenv("SENDGRID_API_KEY")
-}
-
 func GetJwtSecret() []byte {
 	return []byte(os.Getenv("JWT_SECRET"))
 }
@@ -33,4 +29,8 @@ func GetRespondApiUrl() string {
 
 func GetRespondApiKey() string {
 	return os.Getenv("RESPOND_API_KEY")
+}
+
+func GetResendApiKey() string {
+	return os.Getenv("RESEND_API_KEY")
 }

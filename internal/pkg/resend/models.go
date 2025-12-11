@@ -1,4 +1,4 @@
-package sendgrid
+package resend
 
 type SendParam struct {
 	From    Address

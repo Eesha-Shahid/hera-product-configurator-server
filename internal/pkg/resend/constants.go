@@ -1,4 +1,4 @@
-package sendgrid
+package resend
 
 var DefaultSender = Address{
 	Name:  "Info",

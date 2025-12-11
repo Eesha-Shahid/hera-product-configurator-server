@@ -14,8 +14,8 @@ import (
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/client"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/configuration_session"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/contact"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/resend"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/respond_io"
-	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/sendgrid"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/user"
 	errorUtil "github.com/shopxr-lib/hera-product-configurator-server/lib/errors"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
@@ -32,7 +32,7 @@ type Module interface {
 type module struct {
 	accessor         configuration_session.Accessor
 	contactAccessor  contact.Accessor
-	sendgridManager  sendgrid.Manager
+	resendManager    resend.Manager
 	clientAccessor   client.Accessor
 	userAccessor     user.Accessor
 	respondIOManager respond_io.Manager
@@ -153,20 +153,17 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 
 	// -------------- Send Email to Lead -------------
 	g.Go(func() error {
-		if err := m.sendgridManager.SendSavedConfiguration(groupCtx, &sendgrid.SendParam{
-			From: sendgrid.Address{
-				Name:  client.Name,
-				Email: client.SupportEmail,
-			},
-			To: sendgrid.Address{
-				Name:  contactData.Name,
-				Email: contactData.Email,
-			},
-			Subject: fmt.Sprintf("%s | Your design has been been successfully saved [%s]", client.Name, sessionKey),
+		if err := m.resendManager.SendSavedConfiguration(groupCtx, &resend.SendParam{
+			From: resend.Address{Name: client.Name, Email: client.SupportEmail},
+			To:   resend.Address{Name: contactData.Name, Email: contactData.Email},
+			Subject: fmt.Sprintf(
+				"%s | Your design has been successfully saved [%s]",
+				client.Name, sessionKey,
+			),
 			Data: map[string]any{
 				"SessionLink": sessionLink,
 				"ContactName": contactData.Name,
-				"ProductName": "Vanity Cabinet Set", // TODO: make it dynamic by querying the product set name
+				"ProductName": "Vanity Cabinet Set",
 			},
 		}); err != nil {
 			ec := fctx.Unwrap(err)
@@ -192,9 +189,9 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 			}
 		}
 
-		if err := m.sendgridManager.SendContactDetails(ctx, &sendgrid.SendParam{
-			From: sendgrid.DefaultSender,
-			To: sendgrid.Address{
+		if err := m.resendManager.SendContactDetails(ctx, &resend.SendParam{
+			From: resend.DefaultSender,
+			To: resend.Address{
 				Name:  client.Name,
 				Email: client.ContactEmail,
 			},
@@ -248,7 +245,7 @@ func NewModule(
 	accessor configuration_session.Accessor,
 	contactAccessor contact.Accessor,
 	clientAccessor client.Accessor,
-	sendgridManager sendgrid.Manager,
+	resendManager resend.Manager,
 	userAccessor user.Accessor,
 	respondIOManager respond_io.Manager,
 ) Module {
@@ -256,7 +253,7 @@ func NewModule(
 		accessor:         accessor,
 		contactAccessor:  contactAccessor,
 		clientAccessor:   clientAccessor,
-		sendgridManager:  sendgridManager,
+		resendManager:    resendManager,
 		userAccessor:     userAccessor,
 		respondIOManager: respondIOManager,
 	}

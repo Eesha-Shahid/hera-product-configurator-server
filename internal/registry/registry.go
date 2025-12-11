@@ -5,11 +5,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/sendgrid/sendgrid-go"
 	"github.com/shopxr-lib/hera-product-configurator-server/handler/server"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/database"
 	auth "github.com/shopxr-lib/hera-product-configurator-server/internal/modules/auth"
 
+	"github.com/resend/resend-go/v3"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/modules/configuration_session"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/modules/contact"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/modules/product_set"
@@ -17,8 +17,8 @@ import (
 	configuration_sessionPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/configuration_session"
 	contactPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/contact"
 	product_setPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/product_set"
+	resendPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/resend"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/respond_io"
-	sendgridPkg "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/sendgrid"
 	user "github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/user"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/config"
 	"github.com/shopxr-lib/hera-product-configurator-server/lib/httputil"
@@ -40,12 +40,12 @@ func NewRegistry(logger *slog.Logger) *Registry {
 	}
 	fmt.Println("[database] Connection Successful")
 
-	sendgridClient := sendgrid.NewSendClient(config.GetSendgridApiKey())
+	resendClient := resend.NewClient(config.GetResendApiKey())
 	configurationSessionAccessor := configuration_sessionPkg.NewAccessor(db)
 	productSetAccessor := product_setPkg.NewAccessor(db)
 	contactAccessor := contactPkg.NewAccessor(db)
 	clientAccessor := clientPkg.NewAccessor(db)
-	sendgridAccessor := sendgridPkg.NewAccessor(sendgridClient)
+	resendAccessor := resendPkg.NewAccessor(resendClient)
 	userAccessor := user.NewAccessor(db)
 	respondIOClient := httputil.NewHTTPClient(
 		"respond_io",
@@ -54,21 +54,21 @@ func NewRegistry(logger *slog.Logger) *Registry {
 		config.GetRespondApiKey(),
 	)
 	respondIOAccesor := respond_io.NewAccessor(respondIOClient)
-	sendgridManager := sendgridPkg.NewManager(sendgridAccessor)
+	resendManager := resendPkg.NewManager(resendAccessor)
 	respondIOManager := respond_io.NewManager(respondIOAccesor)
 
 	configurationSessionModule := configuration_session.NewModule(
 		configurationSessionAccessor,
 		contactAccessor,
 		clientAccessor,
-		sendgridManager,
+		resendManager,
 		userAccessor,
 		respondIOManager,
 	)
 	productSetModule := product_set.NewModule(productSetAccessor)
 	authModule := auth.NewModule(
 		userAccessor,
-		sendgridManager,
+		resendManager,
 	)
 	contactModule := contact.NewModule(
 		contactAccessor,

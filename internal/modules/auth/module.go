@@ -8,7 +8,7 @@ import (
 	"github.com/Southclaws/fault"
 	"github.com/google/uuid"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/middleware"
-	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/sendgrid"
+	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/resend"
 	"github.com/shopxr-lib/hera-product-configurator-server/internal/pkg/user"
 	errorUtil "github.com/shopxr-lib/hera-product-configurator-server/lib/errors"
 	jwtutil "github.com/shopxr-lib/hera-product-configurator-server/lib/jwt"
@@ -29,8 +29,8 @@ type Module interface {
 }
 
 type module struct {
-	accessor        user.Accessor
-	sendgridManager sendgrid.Manager
+	accessor user.Accessor
+	resendManager resend.Manager
 }
 
 func (m *module) RegisterUser(ctx context.Context, name, email, password string, role user.RoleType) (string, *user.User, error) {
@@ -109,9 +109,9 @@ func (m *module) ForgotPassword(ctx context.Context, email string) error {
 		return fault.Wrap(errors.New("failed to generate reset token"))
 	}
 
-	if err := m.sendgridManager.SendResetLink(ctx, &sendgrid.SendParam{
-		From: sendgrid.DefaultSender,
-		To: sendgrid.Address{
+	if err := m.resendManager.SendResetLink(ctx, &resend.SendParam{
+		From: resend.DefaultSender,
+		To: resend.Address{
 			Name:  foundUser.Name,
 			Email: foundUser.Email,
 		},
@@ -234,9 +234,12 @@ func (m *module) GetAllUsers(ctx context.Context, pagination *util.Pagination, f
 	return users, totalPages, nil
 }
 
-func NewModule(accessor user.Accessor, sendgridManager sendgrid.Manager) Module {
+func NewModule(
+	accessor user.Accessor,
+	resendManager resend.Manager,
+) Module {
 	return &module{
-		accessor:        accessor,
-		sendgridManager: sendgridManager,
+		accessor: accessor,
+		resendManager: resendManager,
 	}
 }

@@ -115,63 +115,9 @@ Errors use one JSON shape (`api.Response`) with the right HTTP status: 400, 401,
 
 ## Data model
 
-```mermaid
-erDiagram
-    clients ||--o{ product_sets : sells
-    contacts ||--o{ configuration_sessions : saved
-    users |o--o{ contacts : "assigned to"
+<img src="docs/assets/data-model.svg" alt="Data model: contacts, configuration_sessions, users, clients and product_sets with their keys and relationships" width="100%" />
 
-    contacts {
-        serial id PK
-        varchar name
-        varchar email
-        varchar phone
-        int customer_buying_phase
-        bigint key_collection_date
-        text interested_products
-        bigint followed_up_date1
-        bigint followed_up_date2
-        bigint followed_up_date3
-        bigint next_showroom_appointment_date
-        bool visited_showroom
-        bool purchased
-        uuid sales_person_id FK
-        text notes
-        int created_at
-        int updated_at
-    }
-    configuration_sessions {
-        serial id PK
-        varchar session_key UK
-        int version
-        jsonb config
-        jsonb metadata
-        int contact_id FK
-    }
-    users {
-        uuid id PK
-        varchar email UK
-        text password "bcrypt"
-        varchar role "admin, salesperson"
-        bool approved
-        bigint deleted_at
-    }
-    clients {
-        serial id PK
-        varchar name
-        varchar contact_email
-        varchar support_email
-    }
-    product_sets {
-        serial id PK
-        varchar product_set_key
-        varchar name
-        text logo
-        int client_id
-    }
-```
-
-Dates are Unix seconds. `(email, phone)` is unique on contacts. The schema is in `lib/migration/migration.sql`.
+A contact is matched on `(email, phone)`, so a shopper who saves several designs stays one lead. `stage` and `follow_up_due` are computed on every read and never stored. The schema is in `lib/migration/migration.sql`.
 
 ## Getting started
 

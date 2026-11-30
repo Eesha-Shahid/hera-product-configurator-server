@@ -71,6 +71,9 @@ func main() {
 
 			r.Route("/contacts", func(r chi.Router) {
 				r.Get("/", registry.ContactHandler.GetContacts)
+				r.Get("/stats", registry.ContactHandler.GetContactStats)
+				r.Get("/export", registry.ContactHandler.ExportContacts)
+				r.With(auth.RoleRequired([]user.RoleType{user.RoleAdmin})).Post("/bulk-assign", registry.ContactHandler.BulkAssign)
 				r.With(auth.RoleRequired([]user.RoleType{user.RoleSalesperson, user.RoleAdmin})).Post("/{id}/update", registry.ContactHandler.UpdateContact)
 			})
 

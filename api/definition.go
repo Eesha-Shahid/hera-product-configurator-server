@@ -206,6 +206,16 @@ type UpdateContactResponse struct {
 	Contact contact.Contact `json:"contact"`
 }
 
+type ContactStatsResponse struct {
+	Response
+	Stats contact.Stats `json:"stats"`
+}
+
+type BulkAssignContactsResponse struct {
+	Response
+	Updated int64 `json:"updated"`
+}
+
 // ────────────────────────── REQUEST ───────────────────────────
 
 // Product Set
@@ -302,5 +312,15 @@ type UpdateContactRequest struct {
 }
 
 func (req *UpdateContactRequest) Bind(r *http.Request) error {
+	return validator.HandleError(r.Context(), validator.Validate.Struct(req))
+}
+
+type BulkAssignContactsRequest struct {
+	ContactIDs []int `json:"contact_ids" validate:"required,min=1,max=500,dive,gt=0"`
+	// SalesPersonEmail is the salesperson to assign. Empty unassigns the leads.
+	SalesPersonEmail string `json:"sales_person_email" validate:"omitempty,email"`
+}
+
+func (req *BulkAssignContactsRequest) Bind(r *http.Request) error {
 	return validator.HandleError(r.Context(), validator.Validate.Struct(req))
 }

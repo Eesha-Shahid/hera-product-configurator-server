@@ -3,7 +3,7 @@ CREATE TABLE
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         contact_email VARCHAR(255) NOT NULL,
-        support_email VARCHAR(255) NOT NULL,
+        support_email VARCHAR(255) NOT NULL
     );
 
 CREATE TABLE

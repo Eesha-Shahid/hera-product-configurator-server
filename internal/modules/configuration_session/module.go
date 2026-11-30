@@ -129,9 +129,12 @@ func (m *module) CreateConfigurationSession(ctx context.Context, createConfigDat
 			Phone:     contactData.Phone,
 		})
 		if errRespond != nil {
-			return fault.Wrap(err)
+			// A Respond.io outage must not stop the shopper from saving their
+			// design: log it and skip the WhatsApp messages for this lead.
+			httputil.LoggerFromContext(ctx).Warn(fmt.Sprintf("failed to create respond.io contact: %v", errRespond))
+		} else {
+			respondContact = true
 		}
-		respondContact = true
 	}
 
 	version := httputil.VersionFromContext(ctx)

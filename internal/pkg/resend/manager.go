@@ -69,7 +69,7 @@ func getTemplateFilePath(fileName string) string {
 		cwd,
 		"internal",
 		"pkg",
-		"sendgrid",
+		"resend",
 		"templates",
 		fileName,
 	)
